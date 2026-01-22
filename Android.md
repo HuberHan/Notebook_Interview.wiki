@@ -11,24 +11,25 @@
 
 ## Android Activity启动
 * 启动模式：standard（每次都会重新实例化）、singleTop（栈顶复用）、singleTask（栈内复用）、singleInstance（全局复用），以及各自的适用场景（结合DeepLink SDK的实现）；
-* 生命周期：当前Activity的生命周期以及新Activity的生命周期，新Activity是如何一步步触发渲染的（反射实例化、attach方法并创建PhoneWindow、onCreate方法并创建DecorView、onResume方法之后addView、ViewRootImpl和Choregrapher的实例化、ViewRootImpl的setView、ViewRootImpl的requestLayout、ViewRootImpl的scheduleTraversal、Choregrapher的postCallback、FrameDisplayEventReceview的scheduleVsync）；
+* 生命周期：当前Activity的生命周期以及新Activity的生命周期，新Activity是如何一步步触发渲染的（反射实例化、attach方法并创建PhoneWindow、onCreate方法并创建DecorView、onResume方法之后addView、ViewRootImpl和Choreographer的实例化、ViewRootImpl的setView、ViewRootImpl的requestLayout、ViewRootImpl的scheduleTraversal、Choreographer的postCallback、FrameDisplayEventReceview的scheduleVsync）；
 * 布局绘制：FrameDisplayEventReceview的onVsync方法之后，ViewRootImpl的doTraversal会调用performTraversal方法，开始对新Activity的UI进行测量、布局以及绘制，最终将绘制指令等数据交由RenderThread进行渲染，最终通过Surface获取到的Buffer将帧数据交由SurfaceFlinger进程进行上屏显示；
 
 # Android渲染流程与原理
-## Choregrapher机制
-* 
+## Choreographer机制
+* Choreographer的创建时机：Activity#onResume之后会调用ViewManager#addView方法，此时会创建ViewRootImpl实例，ViewRootImpl的构造函数中就会创建Choreographer实例；
+* Choreographer和Activity之间的关系：Choreographer是线程单例的，通过ThreadLocal来实现，同时Choreographer依赖线程提供Looper实例，因此只有Looper线程才可以创建Choreographer实例，因此不是每个Activity实例的创建都会实例化Choreographer，正常情况下，主线程会持有一个Choreographer实例，其他线程如果没有特殊处理是没有Choreographer实例的；
+* Choreographer的作用：在应用层和系统层之间充当中转站的角色，承上：通过CallbackQueue承接上层应用提交的各种类型的任务（包括INPUT、ANIMATION、TRAVERSAL、COMMIT）,启下通过持有FrameDisplayEventReceiver实例实现Vsync信号的调度和接收，在不断的调度和接收Vsync信号中，对不同的类型任务进行处理，有序完成一阵阵的屏幕刷新。
 ## 丢帧统计
-
+* 
 ## 流畅度优化
 
-
-## Android屏幕刷新机制
-
+# Android屏幕刷新机制
 ## requestLayout和invalidate的区别
 
 # Android自定义View
 
 # Android通信机制
+
 ## 线程间通信机制：Handler机制
 
 ## 进程间通信机制：Binder机制
