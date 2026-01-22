@@ -24,8 +24,18 @@
 ## 流畅度优化
 
 # Android自定义View
-## 测量、布局流程
-* 
+## 测量流程
+* 触发前提：**只有调用了ViewRootImpl的requestLayout方法才会执行测量工作**；
+* 测量工作：对于ViewGroup来说是测量的分发、对于View来说是宽高的测量；
+* 目标View的padding占用自身的空间，目标View的margin占用的是父容器的空间，因此，**目标View的宽高包含自身的padding，不包含自身的margin**；
+* **对于可见性为GONE的View，一般不会对其进行测量；**
+* 测量规格的确定规则：对于目标View明确在LayoutParams中声明为具体值的情况，无论父容器施加的测量规格模式是什么，最终都是EXACTLY；MATCH_PARENT则与父容器的测量规格保持一致，WRAP_CONTENT则是AT_MOST;
+* 目标View的宽高确定规则：默认的实现对MATCH_PARENT、WRAP_CONTENT以及具体值的处理都是一样的，取剩余的空间作为结果；
+* **自定义View需要解决的问题**
+1. 对于自定义ViewGroup来说，需要处理子View的margin；
+2. 对于自定义View来说，需要处理wrap_content的情况，否则将无法实现仅包裹自身内容的效果； 
+
+## 布局流程
 ## 绘制流程
 
 ## requestLayout和invalidate的区别
