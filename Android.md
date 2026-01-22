@@ -43,6 +43,7 @@
 
 ## 绘制流程
 * **对于可见性不为VISIBLE的View，不会对其进行绘制；**
+* **没有标记为dirty的View，不会对其进行绘制；**
 
 ## requestLayout和invalidate的区别
 * requestLayout会将ViewRootImpl的mLayoutRequested变量置为true，Vsync信号接收到之后会进行测量、布局以及绘制；
