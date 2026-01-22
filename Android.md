@@ -11,8 +11,8 @@
 
 ## Android Activity启动
 * 启动模式：standard（每次都会重新实例化）、singleTop（栈顶复用）、singleTask（栈内复用）、singleInstance（全局复用），以及各自的适用场景（结合DeepLink SDK的实现）；
-* 生命周期：当前Activity的生命周期以及新Activity的生命周期，新Activity是如何一步步触发渲染的（反射实例化、attach方法并创建PhoneWindow、onCreate方法并创建DecorView、onResume方法之后addView、ViewRootImpl和Choreographer的实例化、ViewRootImpl的setView、ViewRootImpl的requestLayout、ViewRootImpl的scheduleTraversal、Choreographer的postCallback、FrameDisplayEventReceview的scheduleVsync）；
-* 布局绘制：FrameDisplayEventReceview的onVsync方法之后，ViewRootImpl的doTraversal会调用performTraversal方法，开始对新Activity的UI进行测量、布局以及绘制，最终将绘制指令等数据交由RenderThread进行渲染，最终通过Surface获取到的Buffer将帧数据交由SurfaceFlinger进程进行上屏显示；
+* 生命周期：当前Activity的生命周期以及新Activity的生命周期，新Activity是如何一步步触发渲染的（反射实例化、attach方法并创建PhoneWindow、onCreate方法并创建DecorView、onResume方法之后addView、ViewRootImpl和Choreographer的实例化、ViewRootImpl的setView、ViewRootImpl的requestLayout、ViewRootImpl的scheduleTraversal（**插入同步屏障**）、Choreographer的postCallback、FrameDisplayEventReceview的scheduleVsync）；
+* 布局绘制：FrameDisplayEventReceview的dispatcVsync方法会调用onVsync方法，之后向主线程抛了一个异步消息，异步消息会调用Choreographer的doFrame方法，doFrame方法会计算Vsync信号到达App进程之后经过多久才执行到doFrame方法（并用于计算丢帧），之后会依次处理Callback数组中的任务，其中CALLBACK_TRAVERSAL类型的任务会调用ViewRootImpl的doTraversal（**移除同步屏障**），会调用performTraversal方法，开始对新Activity的UI进行测量、布局以及绘制，最终将绘制指令等数据交由RenderThread进行渲染，最终通过Surface获取到的Buffer将帧数据交由SurfaceFlinger进程进行上屏显示；
 
 # Android渲染流程与原理
 ## Choreographer机制
@@ -23,10 +23,14 @@
 * 
 ## 流畅度优化
 
-# Android屏幕刷新机制
-## requestLayout和invalidate的区别
-
 # Android自定义View
+## 测量、布局流程
+* 
+## 绘制流程
+
+## requestLayout和invalidate的区别
+* requestLayout会将ViewRootImpl的mLayoutRequested变量置为true，Vsync信号接收到之后会进行测量、布局以及绘制；
+* invalidate不会将ViewRootImpl的mLayoutRequested变量置为true，Vsync信号接收到之后只会绘制，不会进行测量和布局；
 
 # Android通信机制
 
