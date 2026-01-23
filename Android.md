@@ -30,7 +30,7 @@
 * 对于自定义View（即具体视图）来说，需要处理wrap_content的情况（对应onMeasure方法），否则将无法实现仅包裹自身内容的效果； 
 * 对于自定义的ViewGroup（即布局容器）来说，需要根据自身特点对子View的位置进行确定（对应onLayout方法）；
 ## 针对手势处理需要注意的地方
-
+* 
 
 
 ## 测量流程
@@ -53,7 +53,7 @@
 ## 绘制流程
 * **对于可见性不为VISIBLE的View，不会对其进行绘制；**
 * **没有标记为dirty的View，不会对其进行绘制；**
-* 硬件绘制流程：测量之后通过relayout方法申请surface，当surface可用之后
+* 硬件绘制流程：首先在ViewRootImpl的setView方法中初始化硬件绘制环境（包括ThreadedRenderer、RenderNode以及native层的RootRenderNode、CanvasContext其持有了渲染管线），之后在测量之后通过ViewRootImpl的relayoutWindow方法申请surface，当surface可用之后将其设置到native层的CanvasContext中，此时硬件渲染的准备工作已经全部完成，接下来就是遍历View树开始生成DisplayList，并将其设置到native层，之后同步到RenderThread，通过GPU对渲染命令进行处理，生成渲染数据。
 
 ## requestLayout和invalidate的区别
 * requestLayout会将ViewRootImpl的mLayoutRequested变量置为true，Vsync信号接收到之后会进行测量、布局以及绘制；
