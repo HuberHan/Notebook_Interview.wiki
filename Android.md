@@ -24,6 +24,15 @@
 ## 流畅度优化
 
 # Android自定义View
+## 针对测量、布局以及绘制需要注意的地方
+* **自定义View的宽高包含自身的padding，不包含自身的margin**；
+* 对于自定义的ViewGroup（即布局容器）来说，需要处理子View的margin（对应onMeasure方法）；
+* 对于自定义View（即具体视图）来说，需要处理wrap_content的情况（对应onMeasure方法），否则将无法实现仅包裹自身内容的效果； 
+* 对于自定义的ViewGroup（即布局容器）来说，需要根据自身特点对子View的位置进行确定（对应onLayout方法）；
+## 针对手势处理需要注意的地方
+
+
+
 ## 测量流程
 * 触发前提：**只有调用了ViewRootImpl的requestLayout方法才会执行测量工作**；
 * **对于可见性为GONE的View，一般不会对其进行测量；**
@@ -44,6 +53,7 @@
 ## 绘制流程
 * **对于可见性不为VISIBLE的View，不会对其进行绘制；**
 * **没有标记为dirty的View，不会对其进行绘制；**
+* 硬件绘制流程：测量之后通过relayout方法申请surface，当surface可用之后
 
 ## requestLayout和invalidate的区别
 * requestLayout会将ViewRootImpl的mLayoutRequested变量置为true，Vsync信号接收到之后会进行测量、布局以及绘制；
