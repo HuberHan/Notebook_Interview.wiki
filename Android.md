@@ -54,17 +54,18 @@
 * **对于可见性不为VISIBLE的View，不会对其进行绘制；**
 * **没有标记为dirty的View，不会对其进行绘制；**
 * 硬件绘制流程：
+<img width="2936" height="1490" alt="image" src="https://github.com/user-attachments/assets/61a5d756-c30e-4131-ac0b-6900f45a52d9" />
 首先，在ViewRootImpl的setView方法中初始化硬件绘制环境（包括ThreadedRenderer、RenderNode以及native层的RootRenderNode、CanvasContext其持有了渲染管线），之后在测量之后通过ViewRootImpl的relayoutWindow方法申请surface，当surface可用之后将其设置到native层的CanvasContext中，此时硬件渲染的准备工作已经全部完成，接下来就是遍历View树开始生成DisplayList，并将其设置到native层，之后同步到RenderThread，通过GPU对渲染命令进行处理，生成渲染数据。
 对于每一个View的绘制主要按以下顺序进行：
 1. 绘制背景
 2. 绘制自身内容
 3. 分发给子View进行绘制
 4. 绘制前景或其他装饰
-<img width="2766" height="764" alt="image" src="https://github.com/user-attachments/assets/bf1539f6-895c-4e39-9e52-95b2a09640ee" />
 * 硬件绘制流程相比软件绘制流程来说存在以下不同点：
 1. 硬件绘制在主线程主要负责记录绘制命令并同步绘制命令，而软件绘制则是在主线程完成绘制命令的处理，生成最终的数据；
 2. 硬件绘制**通过RenderNode记录当前View是否需要重新构建DisplayList来减少不必要的绘制处理**，而**软件绘制则会对所有View重新进行绘制**；
 3. 硬件绘制引入渲染线程降低主线程的压力，软件绘制则是在主线程完成所有的绘制命令处理；
+<img width="3008" height="834" alt="image" src="https://github.com/user-attachments/assets/8fafed07-28e6-42ce-a5b3-63d9987c30b6" />
 
 
 ## requestLayout和invalidate的区别
