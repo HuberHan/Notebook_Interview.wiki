@@ -15,12 +15,16 @@
 * 布局绘制：FrameDisplayEventReceview的dispatcVsync方法会调用onVsync方法，之后向主线程抛了一个异步消息，异步消息会调用Choreographer的doFrame方法，doFrame方法会计算Vsync信号到达App进程之后经过多久才执行到doFrame方法（并用于计算丢帧），之后会依次处理Callback数组中的任务，其中CALLBACK_TRAVERSAL类型的任务会调用ViewRootImpl的doTraversal（**移除同步屏障**），会调用performTraversal方法，开始对新Activity的UI进行测量、布局以及绘制，最终将绘制指令等数据交由RenderThread进行渲染，最终通过Surface获取到的Buffer将帧数据交由SurfaceFlinger进程进行上屏显示；
 
 # Android渲染流程与原理
+[Android流畅度优化之Choreographer篇](https://github.com/HuberHan/TechnicalKnowledgeSystem/wiki/Android%E6%B5%81%E7%95%85%E5%BA%A6%E4%BC%98%E5%8C%96%E4%B9%8BChoreographer%E7%AF%87)
 ## Choreographer机制
-* Choreographer的创建时机：Activity#onResume之后会调用ViewManager#addView方法，此时会创建ViewRootImpl实例，ViewRootImpl的构造函数中就会创建Choreographer实例；
-* Choreographer和Activity之间的关系：Choreographer是线程单例的，通过ThreadLocal来实现，同时Choreographer依赖线程提供Looper实例，因此只有Looper线程才可以创建Choreographer实例，因此不是每个Activity实例的创建都会实例化Choreographer，正常情况下，主线程会持有一个Choreographer实例，其他线程如果没有特殊处理是没有Choreographer实例的；
+* Choreographer的创建时机：Activity#onResume方法执行之后会调用ViewManager#addView方法，此时会创建ViewRootImpl实例，并且在ViewRootImpl的构造函数中创建Choreographer实例，Choreographer的构造函数中会实例化**FrameDisplayEventReceiver**对象，FrameDisplayEventReceiver负责调度（scheduleVsync方法）和接收Vsync（onVsync方法）信号；
+* Choreographer和Activity之间的关系：Choreographer是线程单例的，通过ThreadLocal来实现，同时Choreographer依赖线程提供Looper实例，因此只有Looper线程才可以创建Choreographer实例，因此不是每个Activity实例的创建都会实例化Choreographer。**正常情况下，主线程会持有一个Choreographer实例，其他线程如果没有特殊处理是没有Choreographer实例的；**
 * Choreographer的作用：在应用层和系统层之间充当中转站的角色，承上：通过CallbackQueue承接上层应用提交的各种类型的任务（包括INPUT、ANIMATION、TRAVERSAL、COMMIT）,启下通过持有FrameDisplayEventReceiver实例实现Vsync信号的调度和接收，在不断的调度和接收Vsync信号中，对不同的类型任务进行处理，有序完成一阵阵的屏幕刷新。
-## 丢帧统计
-* 
+* Choreographer内部通过Callback数组来维护四种类型的任务，分别是INPUT、ANIMATION、TRAVERSAL、COMMIT，ANIMATION任务通过Choreographer的postFrameCallback方法进行提交，INPUT、TRAVERSAL类型的任务分别通过Choreographer的postCallback/postCallbackDelayed方法进行提交。
+## 丢帧/FPS监控
+* 方案一：通过Choreographer的postFrameCallback方法提交一个下次Vsync信号导致之后执行的回调，在回调中进行每一帧的耗时统计，基于每一帧的耗时判断当前是否出现掉帧的问题；通过统计每秒的Vsync信号数量来计算FPS；
+* 方案二：通过Android API 24+的系统API（即FrameMetrics）来统计丢帧以及FPS，对应Window的addOnFrameMetricsAvailableListener方法来注册监听器；
+
 ## 流畅度优化
 
 # Android自定义View
