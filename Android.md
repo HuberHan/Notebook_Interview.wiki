@@ -84,6 +84,7 @@
 
 # 性能优化
 ## 启动速度优化
+[Android流畅度优化之消息重排篇](https://github.com/HuberHan/TechnicalKnowledgeSystem/wiki/Android%E6%B5%81%E7%95%85%E5%BA%A6%E4%BC%98%E5%8C%96%E4%B9%8B%E6%B6%88%E6%81%AF%E9%87%8D%E6%8E%92%E7%AF%87)
 
 ## 流畅度优化
 
