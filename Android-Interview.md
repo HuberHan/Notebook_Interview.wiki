@@ -92,10 +92,21 @@
 2. 启动过程：首先打开binder驱动并通过mmap映射虚拟地址空间（128KB），接着将自身注册为binder的manager，最后通过bind_loop进入循环，处理后续其他进程发起的请求（服务的注册和查询）；
 3. 
 * 应用进程中的Binder初始化：全局单例的ProcessState实例化过程中，会打开binder驱动，并设置最大虚拟地址空间为1MB-8KB（通过mmap分配虚拟地址空间），最大线程数为15；
-* 
+* Binder驱动
+1. Binder高效内存操作：通过mmap将服务端进程的用户虚拟地址空间与内核虚拟地址空间映射到同一块物理地址空间上，实现客户端进程只需要通过一次内存拷贝copy_from_user即可完成数据的通信；
+[Binder系列2—Binder Driver再探](http://gityuan.com/2015/11/02/binder-driver-2/)
+2. Binder线程池管理：最多16个线程，相关的API包括：spawnPooledThread、joinThreadPool、
+[进程的Binder线程池工作过程](http://gityuan.com/2016/10/29/binder-thread-pool/)
 
 
 ## 进程间通信机制：Socket
+
+# 运行时与虚拟机
+## 
+
+## JNI机制
+
+
 
 # 性能优化
 ## 启动速度优化
