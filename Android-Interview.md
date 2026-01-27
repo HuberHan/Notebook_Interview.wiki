@@ -85,6 +85,12 @@
 
 ## 进程间通信机制：Binder机制
 * 通信基础：每个应用进程所运行的虚拟地址空间都分为用户空间和内核空间，其中内核空间是不同应用进程之间所共享的，而这恰恰是Binder机制实现跨进程通信的关键。
+* 关键组成：Binder驱动、ServiceManager进程、Client进程（BpBinder）以及Server进程（BBinder）
+* 关键实现：Binder实体与Binder引用（句柄）之间的关系维护（binder_node）、应用进程的虚拟地址映射、Binder线程池以及请求线程管理、Binder死亡通知机制、todo队列
+* ServiceManager进程
+1. 功能：跨进程服务的注册与查询
+2. 启动过程：首先打开binder驱动并通过mmap映射虚拟地址空间（128KB），接着将自身注册为binder的manager，最后通过bind_loop进入循环，处理后续其他进程发起的请求（服务的注册和查询）；
+3. 
 * 应用进程中的Binder初始化：全局单例的ProcessState实例化过程中，会打开binder驱动，并设置最大虚拟地址空间为1MB-8KB（通过mmap分配虚拟地址空间），最大线程数为15；
 * 
 
