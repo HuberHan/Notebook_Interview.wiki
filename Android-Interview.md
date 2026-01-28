@@ -26,6 +26,7 @@
 * 方案二：通过Android API 24+的系统API（即FrameMetrics）来统计丢帧以及FPS，对应Window的addOnFrameMetricsAvailableListener方法来注册监听器；
 
 ## 流畅度优化
+* 
 
 # Android自定义View
 ## 针对测量、布局以及绘制需要注意的地方
