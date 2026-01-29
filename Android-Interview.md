@@ -3,6 +3,14 @@
 * 系统进程system_server内的事件获取与分发：InputReader、InputDispatcher两个native线程，InboundQueue、OutboundQueue、WaitQueue、PendingInputEventQueue四个队列，InputChannel、Window等通信桥梁；
 * 目标进程内的事件分发与处理：dispatchTouchEvent、onInterceptTouchEvent以及onTouchEvent三个主要方法、滑动冲突的本质原因以及解决方案，系统是如何判断当前触摸事件属于点击还是长按的；
 * ANR的监控触发与取消：延时消息以及ANR现场信息的生产；
+## 应用侧事件分发流程
+1. 首先，触摸事件交由ViewGroup判断是否需要拦截事件：
+* 对于ACTION_DOWN类型的触摸事件，一定会调用ViewGroup#onInterceptTouchEvent方法尝试拦截;
+* 对于非ACTION_DOWN类型的触摸事件，如果前序事件没有被子View消费过，一定会被ViewGroup拦截，即不会分发给子View；
+* 对于非ACTION_DOWN类型的触摸事件，如果前序事件有被子View消费过，那么会判断是否存在子View禁止ViewGroup拦截事件，如果没有就会调用ViewGroup#onInterceptTouchEvent方法尝试拦截，否则不会拦截，直接分发给子View进行处理；
+2. 接着，根据当前ViewGroup是否拦截触摸事件（变量intercepted的取值）来决定是否遍历子View来处理本次触摸事件；
+* 如果确定拦截，则交由ViewGroup并调用其dispatchTouchEvent方法进行事件处理；
+* 如果确定不拦截，则遍历子View并调用其dispatchTouchEvent进行事件处理，一旦被某个子View进行消费，那么将会更新TouchTarget；
 
 ## Android进程创建
 * 通过socket通知zygote进程fork进程
