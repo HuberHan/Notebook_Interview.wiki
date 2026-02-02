@@ -119,9 +119,17 @@
 
 # 性能优化
 ## 启动速度优化
-[Android流畅度优化之消息重排篇](https://github.com/HuberHan/TechnicalKnowledgeSystem/wiki/Android%E6%B5%81%E7%95%85%E5%BA%A6%E4%BC%98%E5%8C%96%E4%B9%8B%E6%B6%88%E6%81%AF%E9%87%8D%E6%8E%92%E7%AF%87)
+
+### 启动速度优化手段
+* 将启动过程中关键的主线程消息进行提前处理，[Android流畅度优化之消息重排篇](https://github.com/HuberHan/TechnicalKnowledgeSystem/wiki/Android%E6%B5%81%E7%95%85%E5%BA%A6%E4%BC%98%E5%8C%96%E4%B9%8B%E6%B6%88%E6%81%AF%E9%87%8D%E6%8E%92%E7%AF%87)
+* 将不必要的任务进行延迟加载，[一种 DelayLoad 的实现和原理](https://androidperformance.com/2015/12/29/Android%E5%BA%94%E7%94%A8%E5%90%AF%E5%8A%A8%E4%BC%98%E5%8C%96-%E4%B8%80%E7%A7%8DDelayLoad%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%92%8C%E5%8E%9F%E7%90%86-%E4%B8%8B%E7%AF%87/)
+* 
+
 
 ## 流畅度优化
+### 渲染流程优化
+> [Android 性能优化典范 - Profile GPU Rendering](https://androidperformance.com/2015/04/19/Android-Performance-Patterns-4/)
+* 通过开发者工具中的Profile GPU Rendering发现渲染管线过度耗时的情况，定位卡顿或者丢帧的现场；
 
 ### 过度绘制优化
 > [Google对于过度绘制的视频讲解](https://androidperformance.com/2015/04/19/Android-Performance-Patterns-2/)
@@ -134,7 +142,8 @@
 * 过度绘制的分析工具
 1. 手机设置中的开发者选项中，打开「显示GPU过度绘制」选项；根据不同颜色找到过度绘制的区域，其中，蓝色表示1x过度绘制，绿色表示2x，浅红色表示3x，红色表示4x，不允许出现4x，出现3x的区域不能超过屏幕的1/4，最好是没有过度绘制，即区域的标识为原色；
 * 过度绘制的优化实践
-1. 
+1. 移除不必要的背景
+2. 按需裁剪View的绘制区域
 * 过度绘制的相关源码实现：/frameworks/base/libs/hwui/OpenGLRenderer.cpp
 
 
