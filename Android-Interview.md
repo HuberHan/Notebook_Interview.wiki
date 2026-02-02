@@ -123,6 +123,21 @@
 
 ## 流畅度优化
 
+### 过度绘制优化
+> [Google对于过度绘制的视频讲解](https://androidperformance.com/2015/04/19/Android-Performance-Patterns-2/)
+> [过度绘制 - 原理篇](https://androidperformance.com/2014/10/20/android-performance-optimization-overdraw-1/)
+> [过渡绘制 - 实战篇](https://androidperformance.com/2015/01/13/android-performance-optimization-overdraw-2/)
+* 过度绘制指的是在一帧画面的形成过程中，某个像素点出现多次绘制的问题（正常绘制时每个像素点只需绘制一次）；
+* 过度绘制的常见原因：
+1. 不同View的绘制区域出现重叠；
+2. 重复背景的设置；
+* 过度绘制的分析工具
+1. 手机设置中的开发者选项中，打开「显示GPU过度绘制」选项；根据不同颜色找到过度绘制的区域，其中，蓝色表示1x过度绘制，绿色表示2x，浅红色表示3x，红色表示4x，不允许出现4x，出现3x的区域不能超过屏幕的1/4，最好是没有过度绘制，即区域的标识为原色；
+* 过度绘制的优化实践
+1. 
+* 过度绘制的相关源码实现：/frameworks/base/libs/hwui/OpenGLRenderer.cpp
+
+
 ## 功耗优化
 
 # 稳定性
