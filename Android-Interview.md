@@ -1,4 +1,5 @@
 # Android应用启动流程
+[Android应用启动全流程分析（源码深度分析）](https://www.jianshu.com/p/37370c1d17fc)
 ## Android事件分发机制
 * 系统进程system_server内的事件获取与分发：InputReader、InputDispatcher两个native线程，InboundQueue、OutboundQueue、WaitQueue、PendingInputEventQueue四个队列，InputChannel、Window等通信桥梁；
 * 目标进程内的事件分发与处理：dispatchTouchEvent、onInterceptTouchEvent以及onTouchEvent三个主要方法、滑动冲突的本质原因以及解决方案，系统是如何判断当前触摸事件属于点击还是长按的；
