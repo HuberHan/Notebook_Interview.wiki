@@ -125,8 +125,6 @@
 
 ## 流畅度优化
 
-
-
 ### 渲染流程优化
 > [Android 性能优化典范 - Understanding VSYNC](https://androidperformance.com/2015/04/19/Android-Performance-Patterns-3/)
 * VSYNC信号用于解决设备的刷新率和应用的帧率之间不协调导致出现撕裂（刷新率小于帧率）或者跳帧（刷新率大于帧率）的问题；
