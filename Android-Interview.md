@@ -24,6 +24,7 @@
 
 # Android渲染流程与原理
 [Android流畅度优化之Choreographer篇](https://github.com/HuberHan/TechnicalKnowledgeSystem/wiki/Android%E6%B5%81%E7%95%85%E5%BA%A6%E4%BC%98%E5%8C%96%E4%B9%8BChoreographer%E7%AF%87)
+
 ## Choreographer机制
 * Choreographer的创建时机：Activity#onResume方法执行之后会调用ViewManager#addView方法，此时会创建ViewRootImpl实例，并且在ViewRootImpl的构造函数中创建Choreographer实例，Choreographer的构造函数中会实例化**FrameDisplayEventReceiver**对象，FrameDisplayEventReceiver负责调度（scheduleVsync方法）和接收Vsync（onVsync方法）信号；
 * Choreographer和Activity之间的关系：Choreographer是线程单例的，通过ThreadLocal来实现，同时Choreographer依赖线程提供Looper实例，因此只有Looper线程才可以创建Choreographer实例，因此不是每个Activity实例的创建都会实例化Choreographer。**正常情况下，主线程会持有一个Choreographer实例，其他线程如果没有特殊处理是没有Choreographer实例的；**
@@ -32,9 +33,6 @@
 ## 丢帧/FPS监控
 * 方案一：通过Choreographer的postFrameCallback方法提交一个下次Vsync信号导致之后执行的回调，在回调中进行每一帧的耗时统计，基于每一帧的耗时判断当前是否出现掉帧的问题；通过统计每秒的Vsync信号数量来计算FPS；
 * 方案二：通过Android API 24+的系统API（即FrameMetrics）来统计丢帧以及FPS，对应Window的addOnFrameMetricsAvailableListener方法来注册监听器；
-
-## 流畅度优化
-* 
 
 # Android自定义View
 ## 针对测量、布局以及绘制需要注意的地方
@@ -125,11 +123,17 @@
 * 将不必要的任务进行延迟加载，[一种 DelayLoad 的实现和原理](https://androidperformance.com/2015/12/29/Android%E5%BA%94%E7%94%A8%E5%90%AF%E5%8A%A8%E4%BC%98%E5%8C%96-%E4%B8%80%E7%A7%8DDelayLoad%E7%9A%84%E5%AE%9E%E7%8E%B0%E5%92%8C%E5%8E%9F%E7%90%86-%E4%B8%8B%E7%AF%87/)
 * 
 
-
 ## 流畅度优化
+
+
+
 ### 渲染流程优化
+> [Android 性能优化典范 - Understanding VSYNC](https://androidperformance.com/2015/04/19/Android-Performance-Patterns-3/)
+* VSYNC信号用于解决设备的刷新率和应用的帧率之间不协调导致出现撕裂（刷新率小于帧率）或者跳帧（刷新率大于帧率）的问题；
 > [Android 性能优化典范 - Profile GPU Rendering](https://androidperformance.com/2015/04/19/Android-Performance-Patterns-4/)
 * 通过开发者工具中的Profile GPU Rendering发现渲染管线过度耗时的情况，定位卡顿或者丢帧的现场；
+> [Matrix TraceCanary -- 初恋·卡顿](https://mp.weixin.qq.com/s?__biz=MzAwNDY1ODY2OQ==&mid=2649287054&idx=1&sn=40f1b9935c280547926fc5f799c0b9c2&chksm=8334cd0cb443441aad977bd462df6cafcb20ae55bf9d70c99a7b3045178c848a7e75b6e02aa1&mpshare=1&scene=1&srcid=#rd)
+* 通过在编译器修改字节码进行方法的代码插桩，并将方法进行编码并对其方法的耗时信息进行编码存储，实现对卡顿现场信息的记录与还原；通过Choreographer的postFrameCallback方法来统计两帧之间的耗时，当耗时超过阈值时将之前记录的方法调用以及耗时信息进行处理并上报，用于还原卡顿现场并分析卡顿的具体原因。此外，还可以通过在每帧开始绘制前抛一个延时（5s）消息来监控ANR问题，当ANR发生时也可以通过记录的方法调用耗时信息进行分析解决。
 
 ### 过度绘制优化
 > [Google对于过度绘制的视频讲解](https://androidperformance.com/2015/04/19/Android-Performance-Patterns-2/)
