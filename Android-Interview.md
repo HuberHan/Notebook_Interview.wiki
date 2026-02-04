@@ -161,5 +161,19 @@
 
 ## ANR
 
+# Android架构设计
+## Jetpack MVVM
 
+### Lifecycle[浅析Android Jetpack ACC之Lifecycle](https://blog.csdn.net/boker_han/article/details/146476067?sharetype=blogdetail&sharerId=146476067&sharerefer=PC&sharesource=boker_han&spm=1011.2480.3001.8118)
+* 通过在Activity#onCreate方法中调用ReportFragment#injectIfNeededIn，针对不同API版本使用不同的方式监听生命周期的变化：
+1. API 29及以上通过Activity#registerActivityLifecycleCallbacks直接注册回调来监听和分发生命周期；
+2. API 29以下通过添加ReportFragment（空白Fragment）到Activity中来间接地监听和分发生命周期（Activity与Fragment之间的生命周期存在关联）；
+* 通过LifecycleRegistry#handleLifecycleEvent将生命周期的变化分发给观察者；
+
+### LiveData[浅析Android Jetpack ACC之LiveData](https://blog.csdn.net/boker_han/article/details/146499880?spm=1001.2014.3001.5502)
+* 通过LifecycleRegistry#addObserver方法将观察者注册到Lifecycle中，实现Activity等组件的生命周期变化的自动同步；
+* 数据变化的同步方式：通过LiveData#dispatchingValue主动同步数据变化到相关的观察者，或者当生命周期变化时自动调用LiveData#dispatchingValue方法来同步当前数据给相关的观察者；
+
+### ViewModel[浅析Android Jetpack ACC之ViewModel](https://blog.csdn.net/boker_han/article/details/146530583?spm=1001.2014.3001.5502)
+* 
 
