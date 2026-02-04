@@ -175,5 +175,6 @@
 * 数据变化的同步方式：通过LiveData#dispatchingValue主动同步数据变化到相关的观察者，或者当生命周期变化时自动调用LiveData#dispatchingValue方法来同步当前数据给相关的观察者；
 
 ### ViewModel[浅析Android Jetpack ACC之ViewModel](https://blog.csdn.net/boker_han/article/details/146530583?spm=1001.2014.3001.5502)
-* 
+* ViewModel支持在屏幕旋转之后恢复之前的数据，主要是ViewModel是在旧Activity实例调用onDestroy方法之前会调用Activity#retainNonConfigurationInstances将ViewModelStore实例进行保存，并在新Activity实例创建之后通过Activity#attach方法（在Activity#onCreate方法调用之前）将ViewModelStore实例传递并赋值给新Activity实例继续使用，从而保证了ViewModel实例在横竖屏切换之后依旧能继续使用；
+* ViewModel支持在同一个Activity下的不同Fragment之间进行共享，主要是
 
