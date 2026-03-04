@@ -2,11 +2,11 @@
 [Android应用启动全流程分析（源码深度分析）](https://www.jianshu.com/p/37370c1d17fc)
 ## Android事件分发机制
 * 系统进程system_server内的事件获取与分发：InputReader、InputDispatcher两个native线程，InboundQueue、OutboundQueue、WaitQueue、PendingInputEventQueue四个队列，InputChannel、Window等通信桥梁；
-* 目标进程内的事件分发与处理：dispatchTouchEvent、onInterceptTouchEvent以及onTouchEvent三个主要方法、滑动冲突的本质原因以及解决方案，系统是如何判断当前触摸事件属于点击还是长按的；
-* ANR的监控触发与取消：延时消息以及ANR现场信息的生产；
+* 目标进程内的事件分发与处理：经过一系列InputStage传递之后交由iewPostImeInputStage进行处理（责任链模式），接着经过DecorView、PhoneWindow等类的方法调用之后通过dispatchTouchEvent、onInterceptTouchEvent以及onTouchEvent三个主要方法在View树上进行事件的分发的处理，这个过程中会涉及滑动冲突问题，其本质原因以及解决方案是多个View可以处理ACTION_MOVE事件导致，此外系统是如何判断当前触摸事件序列对应的是点击动作还是长按动作（根据延时任务的执行与否来区分处理，延时默认为400ms）；
+* ANR的监控触发与取消：System_Server进程中的延时消息以及ANR现场信息的生产；
 ## 应用侧事件分发流程
 1. 首先，触摸事件交由ViewGroup判断是否需要拦截事件：
-* 对于ACTION_DOWN类型的触摸事件，一定会调用ViewGroup#onInterceptTouchEvent方法尝试拦截;
+* 对于ACTION_DOWN类型的触摸事件，一定会调用ViewGroup#onInterceptTouchEvent方法尝试拦截，是否拦截取决于方法的返回值（此处是外部解决滑动冲突的关键）;
 * 对于非ACTION_DOWN类型的触摸事件，如果前序事件没有被子View消费过，一定会被ViewGroup拦截，即不会分发给子View；
 * 对于非ACTION_DOWN类型的触摸事件，如果前序事件有被子View消费过，那么会判断是否存在子View禁止ViewGroup拦截事件，如果没有就会调用ViewGroup#onInterceptTouchEvent方法尝试拦截，否则不会拦截，直接分发给子View进行处理；
 2. 接着，根据当前ViewGroup是否拦截触摸事件（变量intercepted的取值）来决定是否遍历子View来处理本次触摸事件；
@@ -14,9 +14,10 @@
 * 如果确定不拦截，则遍历子View并调用其dispatchTouchEvent进行事件处理，一旦被某个子View进行消费，那么将会更新TouchTarget；
 
 ## Android进程创建
-* 通过socket通知zygote进程fork进程
-* 进程初始化：重定向日志、创建异常处理器、创建Binder线程池
-* 进程的入口方法执行：创建主线程的消息队列、创建ActivityThread实例并调用attach方法（Binder调用到system_server进程的AMS绑定句柄并通知应用进程创建Application以及后续的Activity的创建）、开启Looper；
+* 进程创建：通过socket跨进程通知zygote进程fork创建应用进程；
+* 进程初始化：重定向日志、创建Java异常处理器、native层进行Binder线程池的创建；
+* 进程启动：执行入口方法，包括创建主线程的消息队列、创建ActivityThread实例并调用attach方法（Binder调用到system_server进程的AMS对IApplication句柄进行绑定并通知应用进程创建Application，然后继续后续的Activity的启动）、开启Looper；
+* 冷启首帧渲染流程：Activity反射实例化->Activity#attach方法调用->创建PhoneWindow->Activity#onCreate方法调用->Activity#setContentView方法调用->创建DecorView->Activity#onStart方法调用->Activity#onResume方法调用->WindowManagerImpl#addView方法调用->创建ViewRootImpl实例->创建Choreographer实例->ViewRootImpl#setView方法调用->ViewRootImpl#requestLayout方法调用->Choreographer#scheduleTraversal方法调用；
 
 ## Android Activity启动
 * 启动模式：standard（每次都会重新实例化）、singleTop（栈顶复用）、singleTask（栈内复用）、singleInstance（全局复用），以及各自的适用场景（结合DeepLink SDK的实现）；
