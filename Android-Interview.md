@@ -17,7 +17,7 @@
 * 进程创建：通过socket跨进程通知zygote进程fork创建应用进程；
 * 进程初始化：重定向日志、创建Java异常处理器、native层进行Binder线程池的创建；
 * 进程启动：执行入口方法，包括创建主线程的消息队列、创建ActivityThread实例并调用attach方法（Binder调用到system_server进程的AMS对IApplication句柄进行绑定并通知应用进程创建Application，然后继续后续的Activity的启动）、开启Looper；
-* 冷启首帧渲染流程：Activity反射实例化->Activity#attach方法调用->创建PhoneWindow->Activity#onCreate方法调用->Activity#setContentView方法调用->创建DecorView->Activity#onStart方法调用->Activity#onResume方法调用->WindowManagerImpl#addView方法调用->创建ViewRootImpl实例->创建Choreographer实例->ViewRootImpl#setView方法调用->ViewRootImpl#requestLayout方法调用->Choreographer#scheduleTraversal方法调用；
+* 冷启首帧渲染流程：Activity反射实例化->Activity#attach方法调用->创建PhoneWindow->Activity#onCreate方法调用->Activity#setContentView方法调用->创建DecorView->Activity#onStart方法调用->Activity#onResume方法调用->WindowManagerImpl#addView方法调用->创建ViewRootImpl实例->创建Choreographer实例->ViewRootImpl#setView方法调用->ViewRootImpl#requestLayout方法调用->ViewRootImpl#scheduleTraversal方法调用；
 
 ## Android Activity启动
 * 启动模式：standard（每次都会重新实例化）、singleTop（栈顶复用）、singleTask（栈内复用）、singleInstance（全局复用），以及各自的适用场景（结合DeepLink SDK的实现）；
