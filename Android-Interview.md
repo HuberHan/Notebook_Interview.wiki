@@ -40,11 +40,10 @@
 ## 针对测量、布局以及绘制需要注意的地方
 * **自定义View的宽高包含自身的padding，不包含自身的margin**；
 * 对于自定义的ViewGroup（即布局容器）来说，需要处理子View的margin（对应onMeasure方法）；
-* 对于自定义View（即具体视图）来说，需要处理wrap_content的情况（对应onMeasure方法），否则将无法实现仅包裹自身内容的效果； 
+* 对于自定义的View（即具体视图）来说，需要处理wrap_content的情况（对应onMeasure方法），否则将无法实现仅包裹自身内容的效果； 
 * 对于自定义的ViewGroup（即布局容器）来说，需要根据自身特点对子View的位置进行确定（对应onLayout方法）；
 ## 针对手势处理需要注意的地方
 * 
-
 
 ## 测量流程
 * 触发前提：**只有调用了ViewRootImpl的requestLayout方法才会执行测量工作**；
