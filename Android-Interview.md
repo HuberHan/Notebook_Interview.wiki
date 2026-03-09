@@ -84,12 +84,13 @@
 * invalidate不会将ViewRootImpl的mLayoutRequested变量置为true，Vsync信号接收到之后只会绘制，不会进行测量和布局；
 
 # Android通信机制
-## 线程间通信机制：Handler机制
-* 组成以及作用
-* 线程的阻塞与唤醒
-* 消息的插入（插入头部）
-* 消息的分发处理以及IdleHandler
-* 内存泄漏以及解决
+## [线程间通信机制：Handler机制](https://blog.csdn.net/boker_han/article/details/143387358?sharetype=blogdetail&sharerId=143387358&sharerefer=PC&sharesource=boker_han&spm=1011.2480.3001.8118)
+* 组成以及作用：Handler（发送和处理消息）、Looper（获取消息以及线程的阻塞和环形）、MessageQueue（消息的存储）以及Message
+* 线程的阻塞与唤醒：普通消息如果插入队头则唤醒线程，普通消息如果插入队列的中间或者尾部则不唤醒线程，插入异步消息时如果队头消息是同步屏障，则当待插入的异步消息是同步屏障之后的第一个异步消息时唤醒线程，否则不唤醒线程。
+* 消息的插入（插入头部）：sendMessageAtTime、postAtTime
+* 消息的分发处理以及IdleHandler：一次MessageQueue#next方法调用的过程中最多处理一次mIdleHandlers。
+* 内存泄漏以及解决：匿名内部类换成静态内部类
+* 同步屏障与异步消息：UI渲染机制
 
 ## 进程间通信机制：Binder机制
 * 通信基础：每个应用进程所运行的虚拟地址空间都分为用户空间和内核空间，其中内核空间是不同应用进程之间所共享的，而这恰恰是Binder机制实现跨进程通信的关键。
