@@ -1,39 +1,40 @@
 # Android应用启动流程
 [Android应用启动全流程分析（源码深度分析）](https://www.jianshu.com/p/37370c1d17fc)
-## Android事件分发机制
-* 系统进程system_server内的事件获取与分发：InputReader、InputDispatcher两个native线程，InboundQueue、OutboundQueue、WaitQueue、PendingInputEventQueue四个队列，InputChannel、Window等通信桥梁；
-* 目标进程内的事件分发与处理：经过一系列InputStage传递之后交由iewPostImeInputStage进行处理（责任链模式），接着经过DecorView、PhoneWindow等类的方法调用之后通过dispatchTouchEvent、onInterceptTouchEvent以及onTouchEvent三个主要方法在View树上进行事件的分发的处理，这个过程中会涉及滑动冲突问题，其本质原因以及解决方案是多个View可以处理ACTION_MOVE事件导致，此外系统是如何判断当前触摸事件序列对应的是点击动作还是长按动作（根据延时任务的执行与否来区分处理，延时默认为400ms）；
-* ANR的监控触发与取消：System_Server进程中的延时消息以及ANR现场信息的生产；
-## 应用侧事件分发流程
+## Android事件驱动机制
+* 系统进程system_server内的事件获取与分发：InputReader、InputDispatcher两个native线程，InboundQueue、OutboundQueue、WaitQueue、PendingInputEventQueue四个队列，InputChannel、Window、Socket等通信桥梁；
+* 目标进程内的事件分发与处理：经过一系列InputStage传递之后交由ViewPostImeInputStage进行处理（责任链模式），接着，经过DecorView、PhoneWindow等类的方法调用之后通过dispatchTouchEvent、onInterceptTouchEvent以及onTouchEvent三个主要方法在View树上进行事件的分发和处理。
+* 目标进程中可能会涉及滑动冲突问题，其本质原因是多个View可以处理ACTION_MOVE事件导致，解决方案分为外部拦截法和内部拦截法。此外，如何判断当前触摸事件序列对应的是点击动作还是长按动作（根据延时任务的执行与否来区分处理，延时默认为400ms）；
+* ANR的监控触发与取消：依赖System_Server进程中的延时消息来检测是否出现ANR，出现之后开启ANR现场信息的收集和处理；
+### 应用侧事件分发机制
 1. 首先，触摸事件交由ViewGroup判断是否需要拦截事件：
 * 对于ACTION_DOWN类型的触摸事件，一定会调用ViewGroup#onInterceptTouchEvent方法尝试拦截，是否拦截取决于方法的返回值（此处是外部解决滑动冲突的关键）;
-* 对于非ACTION_DOWN类型的触摸事件，如果前序事件没有被子View消费过，一定会被ViewGroup拦截，即不会分发给子View；
-* 对于非ACTION_DOWN类型的触摸事件，如果前序事件有被子View消费过，那么会判断是否存在子View禁止ViewGroup拦截事件，如果没有就会调用ViewGroup#onInterceptTouchEvent方法尝试拦截，否则不会拦截，直接分发给子View进行处理；
+* 对于非ACTION_DOWN类型的触摸事件，如果前序事件没有被子View消费过，那么一定会被ViewGroup拦截（不会调用ViewGroup#onInterceptTouchEvent），即不会分发给子View；
+* 对于非ACTION_DOWN类型的触摸事件，如果前序事件有被子View消费过，那么会判断是否存在子View调用ViewGroup#requestDisallowInterceptTouchEvent方法禁止ViewGroup拦截事件，如果没有就会调用ViewGroup#onInterceptTouchEvent方法尝试拦截，否则不会拦截，直接分发给子View进行处理；
 2. 接着，根据当前ViewGroup是否拦截触摸事件（变量intercepted的取值）来决定是否遍历子View来处理本次触摸事件；
 * 如果确定拦截，则交由ViewGroup并调用其dispatchTouchEvent方法进行事件处理；
 * 如果确定不拦截，则遍历子View并调用其dispatchTouchEvent进行事件处理，一旦被某个子View进行消费，那么将会更新TouchTarget；
 
 ## Android进程创建
-* 进程创建：通过socket跨进程通知zygote进程fork创建应用进程；
+* 进程创建：通过Socket跨进程通知zygote进程fork创建应用进程；
 * 进程初始化：重定向日志、创建Java异常处理器、native层进行Binder线程池的创建；
-* 进程启动：执行入口方法，包括创建主线程的消息队列、创建ActivityThread实例并调用attach方法（Binder调用到system_server进程的AMS对IApplication句柄进行绑定并通知应用进程创建Application，然后继续后续的Activity的启动）、开启Looper；
-* 冷启首帧渲染流程：Activity反射实例化->Activity#attach方法调用->创建PhoneWindow->Activity#onCreate方法调用->Activity#setContentView方法调用->创建DecorView->Activity#onStart方法调用->Activity#onResume方法调用->WindowManagerImpl#addView方法调用->创建ViewRootImpl实例->创建Choreographer实例->ViewRootImpl#setView方法调用->ViewRootImpl#requestLayout方法调用->ViewRootImpl#scheduleTraversal方法调用；
+* 进程启动：执行入口方法ActivityThread#main，依次完成主线程的消息队列的创建、ActivityThread实例的创建并调用其attach方法（Binder调用到system_server进程的AMS并对IApplication句柄进行绑定，之后Binder跨进程通知应用进程创建Application，然后继续后续的Activity的启动）、开启Looper；
+* 冷启首帧渲染流程：Activity反射实例化->Activity#attach方法调用->创建PhoneWindow->Activity#onCreate方法调用->Activity#setContentView方法调用->创建DecorView->Activity#onStart方法调用->Activity#onResume方法调用->WindowManagerImpl#addView方法调用->创建ViewRootImpl实例->创建Choreographer实例->创建FrameDiaplayEventReceiver实例->ViewRootImpl#setView方法调用->ViewRootImpl#requestLayout方法调用->ViewRootImpl#scheduleTraversal方法调用；
 
 ## Android Activity启动
 * 启动模式：standard（每次都会重新实例化）、singleTop（栈顶复用）、singleTask（栈内复用）、singleInstance（全局复用），以及各自的适用场景（结合DeepLink SDK的实现）；
-* 生命周期：当前Activity的生命周期以及新Activity的生命周期，新Activity是如何一步步触发渲染的（反射实例化、attach方法并创建PhoneWindow、onCreate方法并创建DecorView、onResume方法之后addView、ViewRootImpl和Choreographer的实例化、ViewRootImpl的setView、ViewRootImpl的requestLayout、ViewRootImpl的scheduleTraversal（**插入同步屏障**）、Choreographer的postCallback、FrameDisplayEventReceview的scheduleVsync）；
-* 布局绘制：FrameDisplayEventReceview的dispatcVsync方法会调用onVsync方法，之后向主线程抛了一个异步消息，异步消息会调用Choreographer的doFrame方法，doFrame方法会计算Vsync信号到达App进程之后经过多久才执行到doFrame方法（并用于计算丢帧），之后会依次处理Callback数组中的任务，其中CALLBACK_TRAVERSAL类型的任务会调用ViewRootImpl的doTraversal（**移除同步屏障**），会调用performTraversal方法，开始对新Activity的UI进行测量、布局以及绘制，最终将绘制指令等数据交由RenderThread进行渲染，最终通过Surface获取到的Buffer将帧数据交由SurfaceFlinger进程进行上屏显示；
+* 生命周期：当前Activity的生命周期以及新Activity的生命周期，新Activity是如何一步步触发渲染的（反射实例化、attach方法并创建PhoneWindow、onCreate方法并创建DecorView、onResume方法之后addView、ViewRootImpl和Choreographer的实例化、ViewRootImpl的setView、ViewRootImpl的requestLayout、ViewRootImpl的scheduleTraversal（**插入同步屏障**）、Choreographer的postCallback、FrameDisplayEventReceivier的scheduleVsync）；
+* 布局绘制：FrameDisplayEventReceivier的dispatchVsync方法会调用onVsync方法，之后向主线程抛了一个异步消息，异步消息会调用Choreographer的doFrame方法，doFrame方法会计算Vsync信号到达App进程之后经过多久才执行到doFrame方法（并用于计算丢帧），之后会依次处理Callback数组中的任务，其中CALLBACK_TRAVERSAL类型的任务会调用ViewRootImpl的doTraversal（**移除同步屏障**），会调用performTraversal方法，开始对新Activity的UI进行测量、布局以及绘制，最终将绘制指令等数据交由RenderThread进行渲染，最终通过Surface获取到的Buffer将帧数据交给SurfaceFlinger进程进行上屏显示；
 
 # Android渲染流程与原理
 [Android流畅度优化之Choreographer篇](https://github.com/HuberHan/TechnicalKnowledgeSystem/wiki/Android%E6%B5%81%E7%95%85%E5%BA%A6%E4%BC%98%E5%8C%96%E4%B9%8BChoreographer%E7%AF%87)
 
 ## Choreographer机制
-* Choreographer的创建时机：Activity#onResume方法执行之后会调用ViewManager#addView方法，此时会创建ViewRootImpl实例，并且在ViewRootImpl的构造函数中创建Choreographer实例，Choreographer的构造函数中会实例化**FrameDisplayEventReceiver**对象，FrameDisplayEventReceiver负责调度（scheduleVsync方法）和接收Vsync（onVsync方法）信号；
-* Choreographer和Activity之间的关系：Choreographer是线程单例的，通过ThreadLocal来实现，同时Choreographer依赖线程提供Looper实例，因此只有Looper线程才可以创建Choreographer实例，因此不是每个Activity实例的创建都会实例化Choreographer。**正常情况下，主线程会持有一个Choreographer实例，其他线程如果没有特殊处理是没有Choreographer实例的；**
+* Choreographer的创建时机：Activity#onResume方法执行之后会调用ViewManager#addView方法，此时会创建ViewRootImpl实例，并且在ViewRootImpl的构造函数中创建Choreographer实例，Choreographer的构造函数中会实例化FrameDisplayEventReceiver对象，FrameDisplayEventReceiver负责调度（scheduleVsync方法）和接收Vsync（onVsync方法）信号；
+* Choreographer和Activity之间的关系：Choreographer是线程单例的（通过ThreadLocal来实现），同时Choreographer依赖线程提供Looper实例，因此只有Looper线程才可以创建Choreographer实例，因此不是每个Activity实例的创建都会实例化Choreographer。**正常情况下，主线程会持有一个Choreographer实例，其他线程如果没有特殊处理是没有Choreographer实例的；**
 * Choreographer的作用：在应用层和系统层之间充当中转站的角色，承上：通过CallbackQueue承接上层应用提交的各种类型的任务（包括INPUT、ANIMATION、TRAVERSAL、COMMIT）,启下通过持有FrameDisplayEventReceiver实例实现Vsync信号的调度和接收，在不断的调度和接收Vsync信号中，对不同的类型任务进行处理，有序完成每一帧内容的生产并刷新屏幕。
 * Choreographer内部通过Callback数组来维护四种类型的任务，分别是INPUT、ANIMATION、TRAVERSAL、COMMIT，ANIMATION任务通过Choreographer的postFrameCallback方法进行提交，INPUT、TRAVERSAL类型的任务分别通过Choreographer的postCallback/postCallbackDelayed方法进行提交。
 ## 丢帧/FPS监控
-* 方案一：通过Choreographer的postFrameCallback方法提交一个下次Vsync信号导致之后执行的回调，在回调中进行每一帧的耗时统计，基于每一帧的耗时判断当前是否出现掉帧的问题；通过统计每秒的Vsync信号数量来计算FPS；
+* 方案一：通过Choreographer的postFrameCallback方法提交一个下次Vsync信号到达之后执行的回调，在回调中进行每一帧的耗时统计，基于每一帧的耗时判断当前是否出现掉帧的问题；通过统计每秒的Vsync信号数量来计算FPS；
 * 方案二：通过Android API 24+的系统API（即FrameMetrics）来统计丢帧以及FPS，对应Window的addOnFrameMetricsAvailableListener方法来注册监听器；
 
 # Android自定义View
@@ -43,10 +44,10 @@
 * 对于自定义的View（即具体视图）来说，需要处理wrap_content的情况（对应onMeasure方法），否则将无法实现仅包裹自身内容的效果； 
 * 对于自定义的ViewGroup（即布局容器）来说，需要根据自身特点对子View的位置进行确定（对应onLayout方法）；
 ## 针对手势处理需要注意的地方
-* 
+* 多指触控事件的处理
 
 ## 测量流程
-* 触发前提：**只有调用了ViewRootImpl的requestLayout方法才会执行测量工作**；
+* 触发前提：**只有调用了ViewRootImpl的requestLayout方法才会执行实际的测量工作**；
 * **对于可见性为GONE的View，一般不会对其进行测量；**
 * **如果测量缓存可用的话，不会对其进行再次测量；**
 * 测量工作：对于ViewGroup来说是测量的分发、对于View来说是宽高的测量；
@@ -83,7 +84,6 @@
 * invalidate不会将ViewRootImpl的mLayoutRequested变量置为true，Vsync信号接收到之后只会绘制，不会进行测量和布局；
 
 # Android通信机制
-
 ## 线程间通信机制：Handler机制
 * 组成以及作用
 * 线程的阻塞与唤醒
