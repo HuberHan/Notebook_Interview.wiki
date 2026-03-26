@@ -53,7 +53,7 @@
 * 测量工作：对于ViewGroup来说是测量的分发、对于View来说是宽高的测量；
 * 目标View的padding占用自身的空间，目标View的margin占用的是父容器的空间，因此，**目标View的宽高包含自身的padding，不包含自身的margin**；
 * 测量规格的确定规则：对于目标View明确在LayoutParams中声明为具体值的情况，无论父容器施加的测量规格模式是什么，最终都是EXACTLY；MATCH_PARENT则与父容器的测量规格保持一致，WRAP_CONTENT则是AT_MOST;
-* 目标View的宽高确定规则：默认的实现对MATCH_PARENT、WRAP_CONTENT以及具体值的处理都是一样的，取剩余的空间作为结果；
+* 目标View的宽高确定规则：默认的实现对MATCH_PARENT、WRAP_CONTENT都是一样的，取剩余的空间作为结果；
 * **自定义View需要解决的问题**
 1. 对于自定义ViewGroup来说，需要处理子View的margin；
 2. 对于自定义View来说，需要处理wrap_content的情况，否则将无法实现仅包裹自身内容的效果； 
